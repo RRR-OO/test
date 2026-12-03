@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>菩提阁登录</title>
+  <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.0/axios.min.js"></script>
+  <style>
+    body { margin: 0; font-family: "PingFang SC", sans-serif; background: #f5f6f7; }
+    .login-box { width: 380px; margin: 120px auto; background: #fff; border-radius: 12px; padding:30px; }
+    .title { text-align: center; font-size: 22px; font-weight: 600; margin-bottom: 28px; }
+    .item { margin-bottom: 20px; }
+    .item input { width: 100%; height: 42px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; padding:0 10px; }
+    .login-btn { width: 100%; height: 44px; border: none; border-radius: 8px; background: #ffc107; }
+    .tip { text-align: center; color: #f56c6c; font-size: 13px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="login-box">
+  <div class="title">菩提阁登录</div>
+  <div class="item">
+    <input id="phone" placeholder="请输入手机号" />
+  </div>
+  <div class="item">
+    <input id="password" type="password" placeholder="请输入密码" />
+  </div>
+  <button class="login-btn" onclick="login()">登录</button>
+  <div class="tip" id="msg"></div>
+</div>
+<script>
+  function login(){
+    let phone = document.getElementById("phone").value.trim();
+    let password = document.getElementById("password").value.trim();
+    axios.post('/user/login',{
+      phone: phone,
+      password: password
+    },{
+      withCredentials:true
+    }).then(response=>{
+      let res = response.data;
+      if(res.code === 1){
+        alert("登录成功");
+        location.href="/index.html";
+      }else{
+        alert(res.msg);
+      }
+    }).catch(err=>{
+      alert("请求失败");
+    })
+  }
+</script>
+</body>
+</html>
