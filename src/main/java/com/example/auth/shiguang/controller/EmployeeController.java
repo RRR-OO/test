@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -49,13 +50,23 @@ public class EmployeeController {
 
     // 分页查询
     @GetMapping("/page")
-    public R<Page> page(int page, int pageSize, String name) {
+    public R<Page<Employee>> page(int page, int pageSize, String name) {
         Page<Employee> pageInfo = new Page<>(page, pageSize);
         LambdaQueryWrapper<Employee> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(StringUtils.hasText(name), Employee::getName, name);
         wrapper.orderByDesc(Employee::getUpdateTime);
         employeeService.page(pageInfo, wrapper);
         return R.success(pageInfo);
+    }
+
+    // 根据编号id查询
+    @GetMapping("/{id}")
+    public R<Employee> getById(@PathVariable Long id) {
+        Employee emp = employeeService.getById(id);
+        if (emp == null) {
+            return R.error("员工不存在");
+        }
+        return R.success(emp);
     }
 
     // 新增员工
