@@ -1,6 +1,7 @@
 package com.example.auth.shiguang.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.auth.shiguang.common.R;
 import com.example.auth.shiguang.entity.Employee;
@@ -11,19 +12,23 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.List;
+
 @RestController
-@RequestMapping("/employee")
+@RequestMapping("/admin")
 public class EmployeeController {
 
     @Autowired
     private EmployeeService employeeService;
 
-    @PostMapping("/login")
+    @PostMapping("/employee/login")
     public R<Employee> login(HttpServletRequest request, @RequestBody Employee employee) {
         String password = DigestUtils.md5DigestAsHex(employee.getPassword().getBytes());
         LambdaQueryWrapper<Employee> wrapper = new LambdaQueryWrapper<>();
@@ -42,14 +47,14 @@ public class EmployeeController {
         return R.success(emp);
     }
 
-    @PostMapping("/logout")
+    @PostMapping("/employee/logout")
     public R<String> logout(HttpServletRequest request) {
         request.getSession().removeAttribute("employee");
         return R.success("退出成功");
     }
 
     // 分页查询
-    @GetMapping("/page")
+    @GetMapping("/employee/page")
     public R<Page<Employee>> page(int page, int pageSize, String name) {
         Page<Employee> pageInfo = new Page<>(page, pageSize);
         LambdaQueryWrapper<Employee> wrapper = new LambdaQueryWrapper<>();
@@ -59,18 +64,41 @@ public class EmployeeController {
         return R.success(pageInfo);
     }
 
-    // 根据编号id查询
-    @GetMapping("/{id}")
+    // 1. 按编号查账号：id 不存在时返回 data=null
+    @GetMapping("/employee/{id}")
     public R<Employee> getById(@PathVariable Long id) {
         Employee emp = employeeService.getById(id);
-        if (emp == null) {
-            return R.error("员工不存在");
-        }
+        // 不存在不报错，data 直接为 null
         return R.success(emp);
     }
 
+    // 2. 带可选条件的列表：name、status 可任意组合，四种组合都能查
+    @GetMapping("/employees")
+    public R<List<Employee>> list(@RequestParam(required = false) String name,
+                                  @RequestParam(required = false) Integer status) {
+        LambdaQueryWrapper<Employee> wrapper = new LambdaQueryWrapper<>();
+        wrapper.like(StringUtils.hasText(name), Employee::getName, name);
+        wrapper.eq(status != null, Employee::getStatus, status);
+        wrapper.orderByDesc(Employee::getUpdateTime);
+        List<Employee> list = employeeService.list(wrapper);
+        return R.success(list);
+    }
+
+    // 3. 批量停用：请求体是 id 数组
+    @PutMapping("/employees/disable")
+    public R<String> disable(@RequestBody List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return R.error("id 数组不能为空");
+        }
+        LambdaUpdateWrapper<Employee> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.set(Employee::getStatus, 0)
+                .in(Employee::getId, ids);
+        employeeService.update(wrapper);
+        return R.success("批量停用成功");
+    }
+
     // 新增员工
-    @PostMapping
+    @PostMapping("/employee")
     public R<String> save(@RequestBody Employee employee) {
         employee.setPassword(DigestUtils.md5DigestAsHex("123456".getBytes()));
         employee.setStatus(1);

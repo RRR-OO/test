@@ -2,14 +2,13 @@ package com.example.auth.shiguang.filter;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.AntPathMatcher;
-
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
-@WebFilter(filterName = "loginCheckFilter",urlPatterns = "/*")
+@WebFilter(filterName = "loginCheckFilter", urlPatterns = "/*")
 @Slf4j
 public class LoginCheckFilter implements Filter {
 
@@ -21,11 +20,11 @@ public class LoginCheckFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
         String uri = request.getRequestURI();
-        log.info("拦截请求: {}", uri);
+        log.info("拦截请求 uri = {}", uri);
 
         String[] urls = new String[]{
-                "/employee/login",
-                "/employee/logout",
+                "/admin/employee/login",
+                "/admin/employee/logout",
                 "/backend/**",
                 "/front/**",
                 "/favicon.ico",
@@ -33,26 +32,34 @@ public class LoginCheckFilter implements Filter {
                 "/user/login"
         };
 
-        boolean isAllow = check(urls, uri);
-        if(isAllow){
-            filterChain.doFilter(request,response);
+        boolean isPass = check(urls, uri);
+        if (isPass) {
+            log.info("放行：{}", uri);
+            filterChain.doFilter(request, response);
             return;
         }
 
-        // 管理员 或者 用户 登录都放行
-        if(request.getSession().getAttribute("employee") != null || request.getSession().getAttribute("user") != null){
-            filterChain.doFilter(request,response);
+        // 员工登录放行
+        if (request.getSession().getAttribute("employee") != null) {
+            filterChain.doFilter(request, response);
             return;
         }
+        // 如果需要移动端用户登录判断，再加：
+        // if (request.getSession().getAttribute("user") != null) {
+        //     filterChain.doFilter(request, response);
+        //     return;
+        // }
 
-        log.info("用户未登录");
+        // 未登录返回
+        response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"code\":0,\"msg\":\"NOTLOGIN\"}");
     }
 
-    public boolean check(String[] urls,String requestUrl){
-        for (String url : urls) {
-            boolean match = PATH_MATCHER.match(url, requestUrl);
-            if(match){
+    public boolean check(String[] urls, String uri) {
+        for (String pattern : urls) {
+            boolean match = PATH_MATCHER.match(pattern, uri);
+            log.info("pattern:{}  vs uri:{}  match:{}", pattern, uri, match);
+            if (match) {
                 return true;
             }
         }

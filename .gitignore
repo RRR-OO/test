@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### local logs
+run.log
+run.err
+cookie.txt

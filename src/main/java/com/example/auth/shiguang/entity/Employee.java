@@ -1,6 +1,7 @@
 package com.example.auth.shiguang.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
 import java.time.LocalDateTime;
@@ -13,11 +14,15 @@ public class Employee {
     private String name;
     private String password;
     private String phone;
+    @TableField(exist = false)
     private String sex;
+    @TableField(exist = false)
     private String idNumber;
     private Integer status;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
+    @TableField(exist = false)
     private Long createUser;
+    @TableField(exist = false)
     private Long updateUser;
 }

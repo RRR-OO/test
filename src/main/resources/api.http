@@ -1,0 +1,33 @@
+### 基础地址
+@host = http://localhost:8080
+
+### 0. 登录（正常）—— 必须先跑这条，保持会话，后面用例才不会返回 NOTLOGIN
+### 账号：手机号 13800001111，密码 123456（MD5 校验）
+POST {{host}}/admin/employee/login
+Content-Type: application/json
+
+{"username":"13800001111","password":"123456"}
+
+### 1. 正常：按编号查询存在的员工
+GET {{host}}/admin/employee/1
+Accept: application/json
+
+### 2. 正常：带可选条件的列表（name 模糊 + status 组合，四种组合都能查）
+GET {{host}}/admin/employees?name=王&status=1
+Accept: application/json
+
+### 3. 正常：批量停用（请求体为 id 数组）
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+
+[1, 2, 3]
+
+### 4. 异常：按编号查询不存在的 id，返回 data=null
+GET {{host}}/admin/employee/999999
+Accept: application/json
+
+### 5. 异常：批量停用传入空数组
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+
+[]
