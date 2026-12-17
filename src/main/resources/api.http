@@ -31,3 +31,15 @@ PUT {{host}}/admin/employees/disable
 Content-Type: application/json
 
 []
+
+### 6. 正常：按 id 批量切换状态（1→0 停用，0→1 启用）
+PUT {{host}}/admin/employees/toggle
+Content-Type: application/json
+
+[1, 4]
+
+### 7. 异常：批量切换状态传入空数组
+PUT {{host}}/admin/employees/toggle
+Content-Type: application/json
+
+[]

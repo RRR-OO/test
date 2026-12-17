@@ -7,6 +7,7 @@ import com.example.auth.shiguang.common.R;
 import com.example.auth.shiguang.entity.Employee;
 import com.example.auth.shiguang.service.EmployeeService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -95,6 +96,32 @@ public class EmployeeController {
                 .in(Employee::getId, ids);
         employeeService.update(wrapper);
         return R.success("批量停用成功");
+    }
+
+    // 4. 批量切换状态：请求体是 id 数组，1→0（停用），0→1（启用）
+    @PutMapping("/employees/toggle")
+    @Transactional(rollbackFor = Exception.class)
+    public R<String> toggle(@RequestBody List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return R.error("id 数组不能为空");
+        }
+        List<Employee> list = employeeService.listByIds(ids);
+        if (list == null || list.isEmpty()) {
+            return R.error("id 不存在");
+        }
+        int toDisable = 0;
+        int toEnable = 0;
+        for (Employee emp : list) {
+            if (emp.getStatus() != null && emp.getStatus() == 1) {
+                emp.setStatus(0);
+                toDisable++;
+            } else {
+                emp.setStatus(1);
+                toEnable++;
+            }
+        }
+        employeeService.updateBatchById(list);
+        return R.success("切换成功：停用 " + toDisable + " 个，启用 " + toEnable + " 个");
     }
 
     // 新增员工
